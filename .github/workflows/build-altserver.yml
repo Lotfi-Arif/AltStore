@@ -36,6 +36,7 @@ jobs:
       - name: Build AltServer with bundled AltSign
         shell: bash
         run: |
+          # Keep this legacy dependency diagnostic visible without making it fatal.
           xcodebuild \
             -workspace AltStore.xcworkspace \
             -scheme AltServer \
@@ -49,6 +50,7 @@ jobs:
             CODE_SIGN_IDENTITY=- \
             DEVELOPMENT_TEAM= \
             ENABLE_HARDENED_RUNTIME=NO \
+            'OTHER_CFLAGS=$(inherited) -Wno-error=implicit-int-conversion-on-negation' \
             build
 
       - name: Verify and package app
