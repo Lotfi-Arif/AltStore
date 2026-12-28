@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 30
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
@@ -44,7 +44,7 @@ jobs:
             -derivedDataPath build \
             -destination 'generic/platform=macOS' \
             ARCHS=arm64 \
-            ONLY_ACTIVE_ARCH=YES \
+            ONLY_ACTIVE_ARCH=NO \
             MACOSX_DEPLOYMENT_TARGET=13.0 \
             CODE_SIGN_STYLE=Manual \
             CODE_SIGN_IDENTITY=- \
@@ -53,18 +53,26 @@ jobs:
             'OTHER_CFLAGS=$(inherited) -Wno-error=implicit-int-conversion-on-negation' \
             build
 
-      - name: Verify and package app
+      - name: Package app
+        id: package
         shell: bash
         run: |
           app=build/Build/Products/Release/AltServer.app
           test -x "$app/Contents/MacOS/AltServer"
-          lipo "$app/Contents/MacOS/AltServer" -verify_arch arm64
-          codesign --verify --deep --strict --verbose=2 "$app"
           ditto -c -k --sequesterRsrc --keepParent "$app" AltServer-patched-arm64.zip
 
+      - name: Verify app
+        id: verify
+        shell: bash
+        run: |
+          app=build/Build/Products/Release/AltServer.app
+          lipo "$app/Contents/MacOS/AltServer" -verify_arch arm64
+          codesign --verify --deep --strict --verbose=2 "$app"
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ !cancelled() && steps.package.outcome == 'success' }}
         with:
-          name: AltServer-patched-arm64
+          name: AltServer-${{ steps.verify.outcome == 'success' && 'patched' || 'unverified' }}-arm64
           path: AltServer-patched-arm64.zip
           if-no-files-found: error
           retention-days: 7
