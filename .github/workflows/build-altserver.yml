@@ -58,7 +58,7 @@ jobs:
         run: |
           app=build/Build/Products/Release/AltServer.app
           test -x "$app/Contents/MacOS/AltServer"
-          lipo -verify_arch arm64 "$app/Contents/MacOS/AltServer"
+          lipo "$app/Contents/MacOS/AltServer" -verify_arch arm64
           codesign --verify --deep --strict --verbose=2 "$app"
           ditto -c -k --sequesterRsrc --keepParent "$app" AltServer-patched-arm64.zip
 
